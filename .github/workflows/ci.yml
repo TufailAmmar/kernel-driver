@@ -50,7 +50,7 @@ jobs:
       - name: Build driver solution
         shell: pwsh
         if: env.SOLUTION_PATH != '' && env.WDK_ROOT != ''
-        run: msbuild $env:SOLUTION_PATH /m /t:Rebuild /p:Configuration=Debug /p:Platform=x64
+        run: msbuild $env:SOLUTION_PATH /m /t:Rebuild /p:Platform=x64
 
       - name: Verify driver output
         shell: pwsh
