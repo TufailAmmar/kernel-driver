@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DriverProject xmlns="http://schemas.microsoft.com/Windows/2008/09/driverxproj">
+  <TargetName>KmDriver</TargetName>
+  <TargetExt>.sys</TargetExt>
+  <DriverType>KMDF</DriverType>
+  <DriverTargetVersion>10.0</DriverTargetVersion>
+  <DriverMinVersion>10.0</DriverMinVersion>
+</DriverProject>

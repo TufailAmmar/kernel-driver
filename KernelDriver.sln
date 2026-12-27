@@ -1,0 +1,31 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31612.283
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A9C1476-3E85-4D88-86DC-3B4C2E0E2D5D}") = "KmDriver", "KmDriver\KmDriver.vcxproj", "{11111111-1111-1111-1111-111111111111}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-0A399D6A3189}") = "Solution Items", "Solution Items", "{22222222-2222-2222-2222-222222222222}"
+	ProjectSection(SolutionItems) = preProject
+		KmDriver\KmDriver.driver = KmDriver\KmDriver.driver
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(ProjectConfigurationPlatforms) = preSolution
+		{11111111-1111-1111-1111-111111111111}.Debug|x64.ActiveCfg = Debug|x64
+		{11111111-1111-1111-1111-111111111111}.Debug|x64.Build.0 = Debug|x64
+		{11111111-1111-1111-1111-111111111111}.Release|x64.ActiveCfg = Release|x64
+		{11111111-1111-1111-1111-111111111111}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectDependencies) = postSolution
+	EndGlobalSection
+	GlobalSection(ConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {33333333-3333-3333-3333-333333333333}
+	EndGlobalSection
+EndGlobal
