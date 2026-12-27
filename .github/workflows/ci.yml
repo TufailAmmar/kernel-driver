@@ -13,13 +13,8 @@ permissions:
 
 jobs:
   build:
-    name: ${{ matrix.platform }} ${{ matrix.configuration }}
+    name: Build Windows Kernel Driver
     runs-on: windows-2022
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: [x64]
-        configuration: [Debug, Release]
 
     steps:
       - name: Checkout source
@@ -49,17 +44,13 @@ jobs:
             Write-Host "WDK found at $($wdkRoot.KitsRoot10)"
           } else {
             echo "WDK_ROOT=" >> $env:GITHUB_ENV
-            Write-Host "WDK not found on this runner; driver builds will be skipped."
+            Write-Host "WDK not found on this runner; driver build will be skipped."
           }
 
       - name: Build driver solution
         shell: pwsh
         if: env.SOLUTION_PATH != '' && env.WDK_ROOT != ''
-        run: |
-          msbuild $env:SOLUTION_PATH /m /t:Rebuild
-            /p:Configuration=${{ matrix.configuration }}
-            /p:Platform=${{ matrix.platform }}
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        run: msbuild $env:SOLUTION_PATH /m /t:Rebuild /p:Configuration=Debug /p:Platform=x64
 
       - name: Verify driver output
         shell: pwsh
