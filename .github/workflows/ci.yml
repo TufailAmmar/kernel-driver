@@ -1,0 +1,19 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Windows SDK
+        run: |
+          Write-Host "CI is configured for Windows kernel driver development."
+          Write-Host "Next step: add the WDK build steps here."
