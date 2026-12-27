@@ -3,17 +3,71 @@ name: CI
 on:
   push:
     branches: [ main ]
+    tags:
+      - "v*"
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   build:
-    runs-on: windows-latest
+    name: ${{ matrix.platform }} ${{ matrix.configuration }}
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [x64]
+        configuration: [Debug, Release]
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout source
+        uses: actions/checkout@v4
 
-      - name: Setup Windows SDK
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build
+        shell: cmd
         run: |
-          Write-Host "CI is configured for Windows kernel driver development."
-          Write-Host "Next step: add the WDK build steps here."
+          if exist *.sln (
+            msbuild *.sln /m /t:Rebuild
+            /p:Configuration=${{ matrix.configuration }}
+            /p:Platform=${{ matrix.platform }}
+          ) else (
+            echo No solution found to build.
+          )
+
+      - name: Verify driver output
+        shell: pwsh
+        run: |
+          $sysFiles = Get-ChildItem -Filter *.sys -Recurse -ErrorAction SilentlyContinue
+          if (-not $sysFiles) {
+            Write-Host "No .sys driver built yet (expected before driver code exists)."
+          } else {
+            Write-Host "Built driver(s): $($sysFiles.Name -join ', ')"
+          }
+
+  release:
+    name: Publish release
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-2022
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release archives
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Kernel Driver ${{ github.ref_name }}
+          files: release-assets/*.7z
+          fail_on_unmatched_files: false
