@@ -36,18 +36,44 @@
 
 4. **Create a bare-minimum KMDF driver**
    - `DriverEntry`: create driver object, register `EvtDriverDeviceAdd`, `EvtDriverUnload`
-   - `EvtDriverDeviceAdd`: create a device object, assign callbacks
+   - `EvtDriverDeviceAdd`: create a device object, assign callbacks, publish symbolic link
    - `EvtDriverUnload`: clean up and print a debug message
    - Use `KdPrint` / `DbgPrintEx` to send messages to WinDbg
 
-5. **Build and deploy**
-   - Compile with the WDK (`msbuild` or Visual Studio) for the target architecture (x64)
-   - Copy the `.sys` and `.inf` to the test VM
-   - Install via `inf` or OSR loader, then start the service
-   - Observe debug output in WinDbg (kernel debugging over VM serial/pipe)
+5. **Build and deploy (Windows host → VM)**
+   - Compile with the WDK (`msbuild` or Visual Studio) for x64
+   - Outputs: `KmDriver\bin\x64\Debug\KmDriver.sys` and `KmDriverClient\bin\x64\Debug\KmDriverClient.exe`
+   - Copy both to the test VM
 
-6. **Unload it cleanly**
-   - Stop the service, verify `DriverUnload` ran, remove the device
+6. **Load the driver in the VM (test signing required)**
+   - On the VM, enable test signing and disable Driver Signature Enforcement (DSE):
+     ```
+     bcdedit /set testsigning on
+     bcdedit /set nointegritychecks on
+     ```
+     Then reboot the VM.
+   - Load via OSR Driver Loader, or via `sc.exe`:
+     ```
+     sc create KmDriver type= kernel binPath= C:\Drivers\KmDriver.sys
+     sc start KmDriver
+     ```
+   - Observe debug output in WinDbg (kernel debugging over VM serial/pipe)
+   - Verify the symbolic link exists with Sysinternals `WinObj` (`\DosDevices\KmDriver`)
+
+7. **Run the client**
+   - From an Administrator command prompt in the VM:
+     ```
+     KmDriverClient.exe
+     ```
+   - Expected output: `Hello from KmDriver!`
+
+8. **Unload cleanly**
+   - Stop and remove the service:
+     ```
+     sc stop KmDriver
+     sc delete KmDriver
+     ```
+   - Verify `DriverUnload` ran in WinDbg output
 
 ## Phase 3 — Talking to the driver
 
