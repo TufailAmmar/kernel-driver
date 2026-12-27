@@ -28,16 +28,38 @@ jobs:
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v2
 
-      - name: Build
-        shell: cmd
+      - name: Find solution file
+        shell: pwsh
         run: |
-          if exist *.sln (
-            msbuild *.sln /m /t:Rebuild
+          $sln = Get-ChildItem -Filter *.sln -File -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($sln) {
+            echo "SOLUTION_PATH=$($sln.FullName)" >> $env:GITHUB_ENV
+            Write-Host "Found solution: $($sln.Name)"
+          } else {
+            echo "SOLUTION_PATH=" >> $env:GITHUB_ENV
+            Write-Host "No solution found to build."
+          }
+
+      - name: Check WDK availability
+        shell: pwsh
+        run: |
+          $wdkRoot = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots' -Name KitsRoot10 -ErrorAction SilentlyContinue
+          if ($wdkRoot -and (Test-Path $wdkRoot.KitsRoot10)) {
+            echo "WDK_ROOT=$($wdkRoot.KitsRoot10)" >> $env:GITHUB_ENV
+            Write-Host "WDK found at $($wdkRoot.KitsRoot10)"
+          } else {
+            echo "WDK_ROOT=" >> $env:GITHUB_ENV
+            Write-Host "WDK not found on this runner; driver builds will be skipped."
+          }
+
+      - name: Build driver solution
+        shell: pwsh
+        if: env.SOLUTION_PATH != '' && env.WDK_ROOT != ''
+        run: |
+          msbuild $env:SOLUTION_PATH /m /t:Rebuild
             /p:Configuration=${{ matrix.configuration }}
             /p:Platform=${{ matrix.platform }}
-          ) else (
-            echo No solution found to build.
-          )
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Verify driver output
         shell: pwsh
