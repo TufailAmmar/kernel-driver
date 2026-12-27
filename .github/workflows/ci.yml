@@ -23,6 +23,24 @@ jobs:
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v2
 
+      - name: Install Windows Driver Kit (WDK)
+        shell: pwsh
+        run: |
+          $wdkInstaller = "$env:TEMP\wdksetup.exe"
+          Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/?linkid=2268536" -OutFile $wdkInstaller
+          $proc = Start-Process -FilePath $wdkInstaller -ArgumentList '/quiet', '/norestart' -Wait -PassThru
+          if ($proc.ExitCode -ne 0) {
+            Write-Host "WDK installer exited with code $($proc.ExitCode) - this may be normal if a reboot is pending."
+          }
+          $wdkRoot = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots' -Name KitsRoot10 -ErrorAction SilentlyContinue
+          if ($wdkRoot -and (Test-Path $wdkRoot.KitsRoot10)) {
+            echo "WDK_ROOT=$($wdkRoot.KitsRoot10)" >> $env:GITHUB_ENV
+            Write-Host "WDK installed at $($wdkRoot.KitsRoot10)"
+          } else {
+            echo "WDK_ROOT=" >> $env:GITHUB_ENV
+            Write-Host "WDK not found after install; driver build will be skipped."
+          }
+
       - name: Find solution file
         shell: pwsh
         run: |
@@ -33,18 +51,6 @@ jobs:
           } else {
             echo "SOLUTION_PATH=" >> $env:GITHUB_ENV
             Write-Host "No solution found to build."
-          }
-
-      - name: Check WDK availability
-        shell: pwsh
-        run: |
-          $wdkRoot = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots' -Name KitsRoot10 -ErrorAction SilentlyContinue
-          if ($wdkRoot -and (Test-Path $wdkRoot.KitsRoot10)) {
-            echo "WDK_ROOT=$($wdkRoot.KitsRoot10)" >> $env:GITHUB_ENV
-            Write-Host "WDK found at $($wdkRoot.KitsRoot10)"
-          } else {
-            echo "WDK_ROOT=" >> $env:GITHUB_ENV
-            Write-Host "WDK not found on this runner; driver build will be skipped."
           }
 
       - name: Build driver solution
@@ -61,6 +67,14 @@ jobs:
           } else {
             Write-Host "Built driver(s): $($sysFiles.Name -join ', ')"
           }
+
+      - name: Upload driver artifact
+        uses: actions/upload-artifact@v4
+        if: env.SOLUTION_PATH != '' && env.WDK_ROOT != ''
+        with:
+          name: KmDriver-windows-x64
+          path: '**\*.sys'
+          if-no-files-found: error
 
   release:
     name: Publish release
